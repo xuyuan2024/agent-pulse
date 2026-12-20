@@ -1,0 +1,6 @@
+{
+  "name": "agent_pulse_monitor",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Agent Pulse real-time TTFT & TPS monitor sidecar"
+}

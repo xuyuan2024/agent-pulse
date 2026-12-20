@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Agent Pulse",
+  "description": "实时监控 Antigravity、DSH 与 Codex CLI 的首字延迟 (TTFT)、生成吞吐 (TPS)、Token 消耗与缓存命中率。",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Agent Pulse",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Agent Pulse"
+      }
+    ]
+  }
+}
