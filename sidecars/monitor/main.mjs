@@ -49,6 +49,27 @@ async function getCore() {
 
 const FORCE_STANDALONE = process.argv.includes('--standalone');
 
+function parseIdleExitMs(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    let raw = null;
+    if (arg.startsWith('--idle-exit=')) {
+      raw = arg.slice('--idle-exit='.length);
+    } else if (arg === '--idle-exit' && i + 1 < argv.length) {
+      raw = argv[i + 1];
+    }
+    if (raw !== null) {
+      const secs = Number(raw);
+      if (Number.isFinite(secs) && secs > 0) {
+        return Math.round(secs * 1000);
+      }
+    }
+  }
+  return 0;
+}
+
+const IDLE_EXIT_MS = FORCE_STANDALONE ? parseIdleExitMs(process.argv) : 0;
+
 // Background watcher for active Antigravity conversation mtimes (sleep in standalone when UI idle >60s)
 const watchTimer = setInterval(() => {
   if (FORCE_STANDALONE && Date.now() - lastApiPollMs > 60_000) return;
@@ -214,6 +235,7 @@ async function start() {
   const srv = createServer(async (req, res) => {
     const u = new URL(req.url || '/', `http://127.0.0.1:${port}`);
     if (u.pathname === '/' || u.pathname === '/index.html') {
+      lastApiPollMs = Date.now();
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...NO_STORE_HEADERS });
       res.end(readFileSync(join(__dirname, 'index.html'), 'utf-8'));
       return;
@@ -256,8 +278,35 @@ async function start() {
     res.end('Not found');
   });
 
+  let idleExitTimer = null;
+  let shuttingDown = false;
+  const shutdown = (reason) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    clearInterval(watchTimer);
+    clearInterval(extTimer);
+    if (idleExitTimer) clearInterval(idleExitTimer);
+    console.log(`[Agent Pulse] Stopping standalone server (${reason})`);
+    srv.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref?.();
+  };
+
+  if (IDLE_EXIT_MS > 0) {
+    const checkMs = Math.min(15_000, Math.max(1_000, Math.floor(IDLE_EXIT_MS / 4)));
+    idleExitTimer = setInterval(() => {
+      if (Date.now() - lastApiPollMs >= IDLE_EXIT_MS) {
+        shutdown(`idle for ${Math.round(IDLE_EXIT_MS / 1000)}s`);
+      }
+    }, checkMs);
+    idleExitTimer.unref?.();
+  }
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+
   srv.listen(port, '127.0.0.1', () => {
-    console.log(`[Agent Pulse] Standalone UI running at http://127.0.0.1:${port}`);
+    const suffix = IDLE_EXIT_MS > 0 ? ` (idle-exit: ${Math.round(IDLE_EXIT_MS / 1000)}s)` : '';
+    console.log(`[Agent Pulse] Standalone UI running at http://127.0.0.1:${port}${suffix}`);
   });
 }
 
