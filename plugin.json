@@ -2,6 +2,7 @@
   "name": "agent-pulse",
   "displayName": "Agent Pulse",
   "version": "1.2.0",
+  "repository": "https://github.com/xuyuan2024/agent-pulse",
   "description": "免代理实时监控 Antigravity、DSH (DeepSeek Harness) 与 Codex CLI 的首字延迟 (TTFT)、生成吞吐 (TPS)、Token 消耗与缓存命中率。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
